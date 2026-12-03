@@ -1,0 +1,65 @@
+<div class="auth-container">
+  <div class="auth-lang-switcher">
+    <app-language-switcher />
+  </div>
+  <div class="glow-bg"></div>
+  <div class="auth-card glass animate-fade-in">
+    <div class="logo">
+      <span class="grad-text">enfoco</span><span class="erp-tag">ERP</span>
+    </div>
+
+    <h2>{{ 'auth.login.title' | t }}</h2>
+    <p class="subtitle">{{ 'auth.login.subtitle' | t }}</p>
+
+    @if (errorMessage) {
+      <div class="error-alert">
+        {{ errorMessage }}
+      </div>
+    }
+
+    <form (submit)="onSubmit($event)">
+      <div class="form-group">
+        <label for="email">{{ 'auth.email' | t }}</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          [(ngModel)]="email"
+          [placeholder]="'auth.emailPlaceholder' | t"
+          required
+          autocomplete="email"
+          [disabled]="loading()"
+        />
+      </div>
+
+      <div class="form-group">
+        <div class="pwd-header">
+          <label for="password">{{ 'auth.password' | t }}</label>
+          <a routerLink="/reset-password" class="forgot-link">{{ 'auth.login.forgotPassword' | t }}</a>
+        </div>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          [(ngModel)]="password"
+          placeholder="••••••••"
+          required
+          autocomplete="current-password"
+          [disabled]="loading()"
+        />
+      </div>
+
+      <button type="submit" class="btn-primary w-full pulse-glow" [disabled]="loading()">
+        @if (loading()) {
+          {{ 'auth.login.submitting' | t }}
+        } @else {
+          {{ 'auth.login.submit' | t }}
+        }
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      {{ 'auth.login.noAccount' | t }} <a routerLink="/register" class="link">{{ 'auth.login.registerLink' | t }}</a>
+    </div>
+  </div>
+</div>

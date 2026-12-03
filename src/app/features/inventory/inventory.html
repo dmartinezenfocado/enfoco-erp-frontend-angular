@@ -1,0 +1,185 @@
+<div class="inventory-container animate-fade-in">
+  <div class="inventory-header">
+    <div class="header-info">
+      <h2>{{ 'inventory.title' | t }}</h2>
+      <p>{{ 'inventory.subtitle' | t }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" (click)="openCreateModal()">{{ 'inventory.create' | t }}</button>
+    </div>
+  </div>
+
+  <!-- Filters Row -->
+  <div class="table-filters glass">
+    <div class="search-input glass">
+      <input type="text" [placeholder]="'inventory.searchPlaceholder' | t" [(ngModel)]="searchTerm" />
+    </div>
+    <div class="filter-options">
+      <label for="catSelect">{{ 'inventory.categoryLabel' | t }} </label>
+      <select id="catSelect" class="glass" [(ngModel)]="categoryFilter">
+        <option value="Todos">{{ 'inventory.category.all' | t }}</option>
+        <option value="Hardware">{{ 'inventory.category.Hardware' | t }}</option>
+        <option value="Licencias">{{ 'inventory.category.Licencias' | t }}</option>
+        <option value="Servicios">{{ 'inventory.category.Servicios' | t }}</option>
+        <option value="Consumibles">{{ 'inventory.category.Consumibles' | t }}</option>
+        <option value="Otros">{{ 'inventory.category.Otros' | t }}</option>
+      </select>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loader-container">
+      <div class="loader"></div>
+      <p>{{ 'inventory.loading' | t }}</p>
+    </div>
+  } @else {
+    <!-- Products Grid -->
+    <div class="products-grid">
+      @for (product of getFilteredProducts(); track product.id) {
+        <div class="product-card glass" [class.low-stock]="isStockLow(product)" (click)="openCreateModal(product)">
+          <div class="product-img">
+            @if (product.category === 'Hardware') {
+              <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            } @else if (product.category === 'Licencias') {
+              <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            } @else if (product.category === 'Servicios') {
+              <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            } @else {
+              <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            }
+          </div>
+          <div class="product-info">
+            <div class="category-header">
+              <span class="product-category">{{ getCategoryLabel(product.category) }}</span>
+              @if (isStockLow(product)) {
+                <span class="badge error">{{ 'inventory.lowStock' | t }}</span>
+              }
+            </div>
+            <h3>{{ product.name }}</h3>
+            <p class="sku">SKU: {{ product.sku }}</p>
+            <div class="product-meta">
+              <span class="price">${{ product.price | number:'1.2-2' }}</span>
+              <span class="stock badge" [class.success]="!isStockLow(product)" [class.error]="isStockLow(product)">
+                {{ 'inventory.units' | t : { count: product.stock } }}
+              </span>
+            </div>
+            <div class="card-actions">
+              <button class="card-btn adjust-btn" (click)="openAdjustModal(product, $event)">{{ 'inventory.adjustStock' | t }}</button>
+              <button class="card-btn delete-btn" (click)="deleteProduct(product, $event)">{{ 'common.delete' | t }}</button>
+            </div>
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-products glass">
+          <p>{{ 'inventory.empty' | t }}</p>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- CREATE/EDIT PRODUCT DIALOG MODAL -->
+@if (showCreateModal()) {
+  <div class="modal-overlay" (click)="closeCreateModal()">
+    <div class="modal-card glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ (activeProduct() ? 'inventory.modal.editTitle' : 'inventory.modal.createTitle') | t }}</h2>
+        <button class="close-btn" (click)="closeCreateModal()">&times;</button>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="error-alert">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <form (submit)="submitProduct($event)">
+        <div class="form-group">
+          <label for="name">{{ 'inventory.form.name' | t }}</label>
+          <input type="text" id="name" [(ngModel)]="prodName" name="prodName" required [placeholder]="'inventory.form.namePlaceholder' | t" class="glass" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sku">{{ 'inventory.form.sku' | t }}</label>
+            <input type="text" id="sku" [(ngModel)]="prodSku" name="prodSku" required [placeholder]="'inventory.form.skuPlaceholder' | t" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="category">{{ 'inventory.form.category' | t }}</label>
+            <select id="category" class="glass" [(ngModel)]="prodCategory" name="prodCategory" required>
+              <option value="Hardware">{{ 'inventory.category.Hardware' | t }}</option>
+              <option value="Licencias">{{ 'inventory.category.Licencias' | t }}</option>
+              <option value="Servicios">{{ 'inventory.category.Servicios' | t }}</option>
+              <option value="Consumibles">{{ 'inventory.category.Consumibles' | t }}</option>
+              <option value="Otros">{{ 'inventory.category.Otros' | t }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="price">{{ 'inventory.form.price' | t }}</label>
+            <input type="number" id="price" [(ngModel)]="prodPrice" name="prodPrice" required placeholder="0.00" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="cost">{{ 'inventory.form.cost' | t }}</label>
+            <input type="number" id="cost" [(ngModel)]="prodCost" name="prodCost" placeholder="0.00" class="glass" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="stock">{{ 'inventory.form.stock' | t }}</label>
+            <input type="number" id="stock" [(ngModel)]="prodStock" name="prodStock" required placeholder="0" class="glass" [disabled]="activeProduct() !== null" />
+          </div>
+          <div class="form-group">
+            <label for="minStock">{{ 'inventory.form.minStock' | t }}</label>
+            <input type="number" id="minStock" [(ngModel)]="prodMinStock" name="prodMinStock" required placeholder="5" class="glass" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="desc">{{ 'inventory.form.description' | t }}</label>
+          <input type="text" id="desc" [(ngModel)]="prodDescription" name="prodDescription" [placeholder]="'inventory.form.descriptionPlaceholder' | t" class="glass" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeCreateModal()">{{ 'common.cancel' | t }}</button>
+          <button type="submit" class="btn-primary">{{ 'inventory.form.save' | t }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- STOCK ADJUSTMENT DIALOG MODAL -->
+@if (showAdjustModal() && activeProduct()) {
+  <div class="modal-overlay" (click)="closeAdjustModal()">
+    <div class="modal-card glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ 'inventory.adjust.title' | t }}</h2>
+        <button class="close-btn" (click)="closeAdjustModal()">&times;</button>
+      </div>
+      <div class="adjust-product-summary">
+        <h3>{{ activeProduct()!.name }}</h3>
+        <p>SKU: <strong>{{ activeProduct()!.sku }}</strong> | {{ 'inventory.adjust.currentStock' | t }} <span class="val">{{ 'inventory.units' | t : { count: activeProduct()!.stock } }}</span></p>
+      </div>
+      <form (submit)="submitAdjust($event)">
+        <div class="form-group">
+          <label for="qty">{{ 'inventory.adjust.qty' | t }}</label>
+          <input type="number" id="qty" [(ngModel)]="adjustQty" name="adjustQty" required [placeholder]="'inventory.adjust.qtyPlaceholder' | t" class="glass" />
+          <span class="helper-text">{{ 'inventory.adjust.qtyHelper' | t }}</span>
+        </div>
+        <div class="form-group">
+          <label for="reason">{{ 'inventory.adjust.reason' | t }}</label>
+          <select id="reason" class="glass" [(ngModel)]="adjustReason" name="adjustReason" required>
+            <option value="Recepción de mercancía">{{ 'inventory.adjust.reason.receipt' | t }}</option>
+            <option value="Ajuste de inventario periódico">{{ 'inventory.adjust.reason.periodic' | t }}</option>
+            <option value="Daño / Merma">{{ 'inventory.adjust.reason.damage' | t }}</option>
+            <option value="Corrección de error">{{ 'inventory.adjust.reason.correction' | t }}</option>
+            <option value="Otros">{{ 'inventory.adjust.reason.other' | t }}</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeAdjustModal()">{{ 'common.cancel' | t }}</button>
+          <button type="submit" class="btn-primary">{{ 'inventory.adjust.submit' | t }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

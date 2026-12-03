@@ -1,0 +1,264 @@
+<div class="clients-container animate-fade-in">
+  <div class="clients-header">
+    <div class="header-info">
+      <h2>{{ 'clients.title' | t }}</h2>
+      <p>{{ 'clients.subtitle' | t }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" (click)="openCreateModal()">{{ 'clients.register' | t }}</button>
+    </div>
+  </div>
+
+  <!-- Clients KPIs -->
+  <div class="clients-kpis">
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'clients.kpi.total' | t }}</span>
+      <span class="kpi-val">{{ totalClients() }}</span>
+    </div>
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'clients.kpi.companies' | t }}</span>
+      <span class="kpi-val text-primary">{{ companiesCount() }}</span>
+    </div>
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'clients.kpi.individuals' | t }}</span>
+      <span class="kpi-val text-success">{{ individualsCount() }}</span>
+    </div>
+  </div>
+
+  <!-- Filter Card -->
+  <div class="data-card glass">
+    <div class="table-filters">
+      <div class="search-input glass">
+        <input type="text" [placeholder]="'clients.searchPlaceholder' | t" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
+      </div>
+      <div class="filter-options">
+        <select class="glass" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
+          <option value="all">{{ 'clients.filter.all' | t }}</option>
+          <option value="company">{{ 'clients.filter.company' | t }}</option>
+          <option value="individual">{{ 'clients.filter.individual' | t }}</option>
+        </select>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="loader-container">
+        <div class="loader"></div>
+        <p>{{ 'clients.loading' | t }}</p>
+      </div>
+    } @else {
+      <!-- Clients Grid -->
+      <div class="clients-grid">
+        @for (c of filteredClients(); track c.id) {
+          <div class="client-card glass clickable-card" (click)="openDetailModal(c)">
+            <div class="client-profile">
+              <div class="client-avatar" [ngClass]="{
+                'bg-purple': c.clientType === 'company',
+                'bg-teal': c.clientType === 'individual'
+              }">
+                {{ getAvatarInitials(c) }}
+              </div>
+              <div class="client-details">
+                <h3>{{ c.clientType === 'company' ? c.companyName : c.name }}</h3>
+                <p class="role">
+                  @if (c.clientType === 'company') {
+                    {{ 'clients.contactPrefix' | t }} {{ c.contactPerson || ('common.notRegistered' | t) }}
+                  } @else {
+                    {{ 'clients.individualLabel' | t }}
+                  }
+                </p>
+                <span class="dept">
+                  @if (c.clientType === 'company') {
+                    {{ 'clients.rncPrefix' | t }} {{ c.rnc || ('common.notRegistered' | t) }}
+                  } @else {
+                    {{ 'clients.docPrefix' | t }} {{ c.documentId || ('common.notRegistered' | t) }}
+                  }
+                </span>
+              </div>
+            </div>
+            <div class="client-contact">
+              <p class="email" title="{{ c.email }}">{{ c.email }}</p>
+              <p class="phone">{{ c.phone || ('common.noPhone' | t) }}</p>
+              <p class="address" title="{{ c.address }}">{{ c.address || ('common.noAddress' | t) }}</p>
+            </div>
+            <div class="client-footer">
+              <span class="badge" [ngClass]="{
+                'badge-company': c.clientType === 'company',
+                'badge-individual': c.clientType === 'individual'
+              }">
+                {{ (c.clientType === 'company' ? 'clients.badge.company' : 'clients.badge.individual') | t }}
+              </span>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-directory muted text-center">
+            <p>{{ 'clients.empty' | t }}</p>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<!-- CREATE / EDIT CLIENT MODAL OVERLAY -->
+@if (showCreateModal()) {
+  <div class="modal-overlay" (click)="closeCreateModal()">
+    <div class="modal-card glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ (isEditing() ? 'clients.modal.editTitle' : 'clients.modal.createTitle') | t }}</h2>
+        <button class="close-btn" (click)="closeCreateModal()">&times;</button>
+      </div>
+      <form (submit)="submitCreateOrUpdate($event)">
+
+        @if (errorMessage()) {
+          <div class="alert alert-error">{{ errorMessage() }}</div>
+        }
+
+        <!-- Toggle Client Type -->
+        <div class="form-group">
+          <label>{{ 'clients.form.type' | t }}</label>
+          <div class="type-toggles">
+            <button type="button" class="toggle-btn" [class.active]="clientType() === 'company'" (click)="clientType.set('company')">
+              {{ 'clients.form.companyBtn' | t }}
+            </button>
+            <button type="button" class="toggle-btn" [class.active]="clientType() === 'individual'" (click)="clientType.set('individual')">
+              {{ 'clients.form.individualBtn' | t }}
+            </button>
+          </div>
+        </div>
+
+        <!-- B2B specific fields -->
+        @if (clientType() === 'company') {
+          <div class="form-row">
+            <div class="form-group">
+              <label for="companyName">{{ 'clients.form.companyName' | t }}</label>
+              <input type="text" id="companyName" name="companyName" [ngModel]="companyName()" (ngModelChange)="companyName.set($event)" required [placeholder]="'clients.form.companyNamePlaceholder' | t" class="glass" />
+            </div>
+            <div class="form-group">
+              <label for="rnc">{{ 'clients.form.rnc' | t }}</label>
+              <input type="text" id="rnc" name="rnc" [ngModel]="rnc()" (ngModelChange)="rnc.set($event)" [placeholder]="'clients.form.rncPlaceholder' | t" class="glass" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="contactPerson">{{ 'clients.form.contactPerson' | t }}</label>
+            <input type="text" id="contactPerson" name="contactPerson" [ngModel]="contactPerson()" (ngModelChange)="contactPerson.set($event)" [placeholder]="'clients.form.contactPersonPlaceholder' | t" class="glass" />
+          </div>
+        }
+
+        <!-- B2C specific fields -->
+        @if (clientType() === 'individual') {
+          <div class="form-row">
+            <div class="form-group">
+              <label for="name">{{ 'clients.form.name' | t }}</label>
+              <input type="text" id="name" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" required [placeholder]="'clients.form.namePlaceholder' | t" class="glass" />
+            </div>
+            <div class="form-group">
+              <label for="documentId">{{ 'clients.form.documentId' | t }}</label>
+              <input type="text" id="documentId" name="documentId" [ngModel]="documentId()" (ngModelChange)="documentId.set($event)" [placeholder]="'clients.form.documentIdPlaceholder' | t" class="glass" />
+            </div>
+          </div>
+        }
+
+        <!-- Common fields -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">{{ 'clients.form.email' | t }}</label>
+            <input type="email" id="email" name="email" [ngModel]="email()" (ngModelChange)="email.set($event)" required [placeholder]="'clients.form.emailPlaceholder' | t" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="phone">{{ 'clients.form.phone' | t }}</label>
+            <input type="text" id="phone" name="phone" [ngModel]="phone()" (ngModelChange)="phone.set($event)" placeholder="809-555-0192" class="glass" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="address">{{ 'clients.form.address' | t }}</label>
+          <input type="text" id="address" name="address" [ngModel]="address()" (ngModelChange)="address.set($event)" [placeholder]="'clients.form.addressPlaceholder' | t" class="glass" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeCreateModal()">{{ 'common.cancel' | t }}</button>
+          <button type="submit" class="btn-primary">{{ (isEditing() ? 'common.saveChanges' : 'clients.form.submitCreate') | t }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- DETAIL MODAL OVERLAY -->
+@if (showDetailModal() && activeClient()) {
+  <div class="modal-overlay" (click)="closeDetailModal()">
+    <div class="modal-card wide glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ 'clients.modal.detailTitle' | t }}</h2>
+        <div class="header-right-btns">
+          <button class="edit-btn" (click)="openEditModal(activeClient()!)">{{ 'common.edit' | t }}</button>
+          <button class="delete-btn" (click)="deleteClient(activeClient()!.id!)">{{ 'common.delete' | t }}</button>
+          <button class="close-btn" (click)="closeDetailModal()">&times;</button>
+        </div>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="alert alert-error" style="margin: 0 1.5rem 1rem 1.5rem;">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="modal-split-layout">
+        <!-- Left Side: Profile overview -->
+        <div class="lead-details-pane" style="align-items: center; text-align: center;">
+          <div class="client-large-avatar" [ngClass]="{
+            'bg-purple': activeClient()!.clientType === 'company',
+            'bg-teal': activeClient()!.clientType === 'individual'
+          }">
+            {{ getAvatarInitials(activeClient()!) }}
+          </div>
+
+          <div class="detail-group" style="margin-top: 0.5rem;">
+            <h3>{{ activeClient()!.clientType === 'company' ? activeClient()!.companyName : activeClient()!.name }}</h3>
+            <p class="role" style="font-weight: 500; font-size: 0.95rem;">
+              {{ (activeClient()!.clientType === 'company' ? 'clients.badge.company' : 'clients.badge.individualFull') | t }}
+            </p>
+          </div>
+
+          <div style="margin-top: 0.5rem;">
+            <span class="badge" [ngClass]="{
+              'badge-company': activeClient()!.clientType === 'company',
+              'badge-individual': activeClient()!.clientType === 'individual'
+            }">
+              @if (activeClient()!.clientType === 'company') {
+                {{ 'clients.rncPrefix' | t }} {{ activeClient()!.rnc || ('common.notRegistered' | t) }}
+              } @else {
+                {{ 'clients.docDetailPrefix' | t }} {{ activeClient()!.documentId || ('common.notRegistered' | t) }}
+              }
+            </span>
+          </div>
+        </div>
+
+        <!-- Right Side: Contact details -->
+        <div class="notes-timeline-pane">
+          <h3>{{ 'clients.detail.contactInfo' | t }}</h3>
+          <div class="detail-info-list" style="margin-top: 0.5rem;">
+            <div class="info-row">
+              <span class="label">{{ 'common.email' | t }}:</span>
+              <span class="val"><a href="mailto:{{ activeClient()!.email }}" style="color: var(--primary); text-decoration: underline;">{{ activeClient()!.email }}</a></span>
+            </div>
+            <div class="info-row">
+              <span class="label">{{ 'common.phone' | t }}:</span>
+              <span class="val">{{ activeClient()!.phone || ('common.notRegistered' | t) }}</span>
+            </div>
+            @if (activeClient()!.clientType === 'company') {
+              <div class="info-row">
+                <span class="label">{{ 'clients.detail.primaryContact' | t }}</span>
+                <span class="val">{{ activeClient()!.contactPerson || ('common.notRegistered' | t) }}</span>
+              </div>
+            }
+            <div class="info-row" style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+              <span class="label">{{ 'common.address' | t }}:</span>
+              <span class="val" style="color: var(--text-secondary); line-height: 1.4;">{{ activeClient()!.address || ('common.notRegisteredFem' | t) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

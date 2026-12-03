@@ -1,0 +1,76 @@
+<div class="auth-container">
+  <div class="auth-lang-switcher">
+    <app-language-switcher />
+  </div>
+  <div class="glow-bg"></div>
+  <div class="auth-card glass animate-fade-in">
+    <div class="logo">
+      <span class="grad-text">enfoco</span><span class="erp-tag">ERP</span>
+    </div>
+
+    <h2>{{ 'auth.register.title' | t }}</h2>
+    <p class="subtitle">{{ 'auth.register.subtitle' | t }}</p>
+
+    @if (errorMessage) {
+      <div class="error-alert">
+        {{ errorMessage }}
+      </div>
+    }
+
+    <form (submit)="onSubmit($event)">
+      <div class="form-group">
+        <label for="email">{{ 'auth.email' | t }}</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          [(ngModel)]="email"
+          [placeholder]="'auth.emailPlaceholder' | t"
+          required
+          autocomplete="email"
+          [disabled]="loading()"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">{{ 'auth.password' | t }}</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          [(ngModel)]="password"
+          [placeholder]="'auth.register.passwordPlaceholder' | t"
+          required
+          autocomplete="new-password"
+          [disabled]="loading()"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="confirmPassword">{{ 'auth.register.confirmPassword' | t }}</label>
+        <input
+          type="password"
+          id="confirmPassword"
+          name="confirmPassword"
+          [(ngModel)]="confirmPassword"
+          placeholder="••••••••"
+          required
+          autocomplete="new-password"
+          [disabled]="loading()"
+        />
+      </div>
+
+      <button type="submit" class="btn-primary w-full pulse-glow" [disabled]="loading()">
+        @if (loading()) {
+          {{ 'auth.register.submitting' | t }}
+        } @else {
+          {{ 'auth.register.submit' | t }}
+        }
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      {{ 'auth.register.hasAccount' | t }} <a routerLink="/login" class="link">{{ 'auth.register.loginLink' | t }}</a>
+    </div>
+  </div>
+</div>

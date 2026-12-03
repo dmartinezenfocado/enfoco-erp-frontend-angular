@@ -1,0 +1,26 @@
+<header class="header">
+  <div class="header-left">
+    <div class="breadcrumb">
+      <span class="active-module">{{ getActiveModule() }}</span>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="status-indicator">
+      <span class="status-dot"></span>
+      <span class="status-label">{{ 'header.connected' | t }}</span>
+    </div>
+
+    <app-language-switcher />
+
+    <div class="user-profile">
+      <div class="avatar">
+        {{ getInitials() }}
+      </div>
+      <div class="user-info">
+        <span class="username">{{ getEmail() }}</span>
+        <span class="role">{{ 'header.roleAdmin' | t }}</span>
+      </div>
+    </div>
+  </div>
+</header>

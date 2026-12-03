@@ -1,0 +1,169 @@
+<div class="dashboard-container animate-fade-in">
+  @if (loading()) {
+    <div class="loader-container">
+      <div class="loader"></div>
+      <p>{{ 'dashboard.loading' | t }}</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="alert alert-error" style="margin-bottom: 1.5rem;">
+      {{ errorMessage() }}
+    </div>
+  } @else if (metrics(); as data) {
+    <!-- Key KPIs Grid -->
+    <div class="metrics-grid">
+      <div class="metric-card glass pulse-glow" routerLink="/crm" style="cursor: pointer;">
+        <div class="metric-icon crm-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="metric-details">
+          <h3>{{ 'dashboard.leadsTitle' | t }}</h3>
+          <p class="value">{{ data.crm.totalLeads }}</p>
+          <span class="trend positive">{{ 'dashboard.leadsTrend' | t }}</span>
+        </div>
+      </div>
+
+      <div class="metric-card glass" routerLink="/sales" style="cursor: pointer;">
+        <div class="metric-icon sales-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+        </div>
+        <div class="metric-details">
+          <h3>{{ 'dashboard.salesTitle' | t }}</h3>
+          <p class="value">{{ data.sales.totalSales }}</p>
+          <span class="trend positive">{{ 'dashboard.salesTrend' | t }}</span>
+        </div>
+      </div>
+
+      <div class="metric-card glass" routerLink="/invoicing" style="cursor: pointer;">
+        <div class="metric-icon invoice-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+        </div>
+        <div class="metric-details">
+          <h3>{{ 'dashboard.invoicedTitle' | t }}</h3>
+          <p class="value" style="color: #4ade80;">{{ data.invoicing.totalInvoiced | currency:'USD':'symbol':'1.2-2' }}</p>
+          <span class="trend positive">{{ 'dashboard.pendingPrefix' | t }} {{ data.invoicing.pendingCollect | currency:'USD':'symbol':'1.2-2' }}</span>
+        </div>
+      </div>
+
+      <div class="metric-card glass" routerLink="/inventory" style="cursor: pointer;">
+        <div class="metric-icon stock-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        </div>
+        <div class="metric-details">
+          <h3>{{ 'dashboard.lowStockTitle' | t }}</h3>
+          <p class="value" [class.alert-text]="data.inventory.lowStockCount > 0">{{ data.inventory.lowStockCount }}</p>
+          <span class="trend" [class.negative]="data.inventory.lowStockCount > 0">
+            {{ (data.inventory.lowStockCount > 0 ? 'dashboard.lowStockNeedsRestock' : 'dashboard.lowStockHealthy') | t }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Grid -->
+    <div class="content-grid">
+      <!-- Recent Sales Table -->
+      <div class="data-card glass">
+        <div class="card-header">
+          <h2>{{ 'dashboard.recentSales' | t }}</h2>
+          <button class="btn-secondary" routerLink="/sales">{{ 'dashboard.viewAll' | t }}</button>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ 'dashboard.colQuotation' | t }}</th>
+                <th>{{ 'common.client' | t }}</th>
+                <th>{{ 'common.date' | t }}</th>
+                <th>{{ 'common.total' | t }}</th>
+                <th>{{ 'common.status' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (sale of data.sales.recentSales; track sale.id) {
+                <tr [routerLink]="['/sales']" style="cursor: pointer;">
+                  <td>{{ sale.reference }}</td>
+                  <td>{{ sale.client }}</td>
+                  <td>{{ sale.date }}</td>
+                  <td>{{ sale.total | currency:'USD':'symbol':'1.2-2' }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="{
+                      'success': sale.status === 'sale',
+                      'info': sale.status === 'draft',
+                      'error': sale.status === 'cancel'
+                    }">
+                      @if (sale.status === 'sale') { {{ 'sales.status.sale' | t }} }
+                      @if (sale.status === 'draft') { {{ 'sales.status.draft' | t }} }
+                      @if (sale.status === 'cancel') { {{ 'sales.status.cancel' | t }} }
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                    {{ 'dashboard.noRecentSales' | t }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Quick Actions & Pipeline -->
+      <div class="side-panel">
+        <!-- Quick Actions -->
+        <div class="data-card glass quick-actions-card">
+          <h2>{{ 'dashboard.quickActions' | t }}</h2>
+          <div class="actions-list">
+            <button class="btn-primary" routerLink="/sales">
+              {{ 'dashboard.newQuotation' | t }}
+            </button>
+            <button class="btn-secondary" routerLink="/crm">
+              {{ 'dashboard.addLead' | t }}
+            </button>
+            <button class="btn-secondary" routerLink="/employees">
+              {{ 'dashboard.registerEmployee' | t }}
+            </button>
+          </div>
+        </div>
+
+        <!-- CRM Pipeline Status -->
+        <div class="data-card glass pipeline-card">
+          <h2>{{ 'dashboard.crmPipeline' | t }}</h2>
+          <div class="pipeline-flow">
+            <div class="flow-stage">
+              <span class="stage-name">{{ 'crm.stage.nuevo' | t }}</span>
+              <div class="progress-bar-container">
+                <div class="progress-fill new-fill" [style.width.%]="getPipelinePercentage(data.crm.pipeline.nuevo)"></div>
+              </div>
+              <span class="stage-count">{{ 'dashboard.leadsCount' | t : { count: data.crm.pipeline.nuevo, pct: getPipelinePercentage(data.crm.pipeline.nuevo) } }}</span>
+            </div>
+
+            <div class="flow-stage">
+              <span class="stage-name">{{ 'crm.stage.calificado' | t }}</span>
+              <div class="progress-bar-container">
+                <div class="progress-fill qual-fill" [style.width.%]="getPipelinePercentage(data.crm.pipeline.calificado)"></div>
+              </div>
+              <span class="stage-count">{{ 'dashboard.leadsCount' | t : { count: data.crm.pipeline.calificado, pct: getPipelinePercentage(data.crm.pipeline.calificado) } }}</span>
+            </div>
+
+            <div class="flow-stage">
+              <span class="stage-name">{{ 'crm.stage.propuesta' | t }}</span>
+              <div class="progress-bar-container">
+                <div class="progress-fill prop-fill" [style.width.%]="getPipelinePercentage(data.crm.pipeline.propuesta)"></div>
+              </div>
+              <span class="stage-count">{{ 'dashboard.leadsCount' | t : { count: data.crm.pipeline.propuesta, pct: getPipelinePercentage(data.crm.pipeline.propuesta) } }}</span>
+            </div>
+
+            <div class="flow-stage">
+              <span class="stage-name">{{ 'crm.stage.ganado' | t }}</span>
+              <div class="progress-bar-container">
+                <div class="progress-fill win-fill" [style.width.%]="getPipelinePercentage(data.crm.pipeline.ganado)"></div>
+              </div>
+              <span class="stage-count">{{ 'dashboard.leadsCount' | t : { count: data.crm.pipeline.ganado, pct: getPipelinePercentage(data.crm.pipeline.ganado) } }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

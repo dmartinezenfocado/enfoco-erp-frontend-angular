@@ -1,0 +1,383 @@
+<div class="sales-container animate-fade-in">
+  <div class="sales-header">
+    <div class="header-info">
+      <h2>{{ 'sales.title' | t }}</h2>
+      <p>{{ 'sales.subtitle' | t }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" (click)="openCreateModal()">{{ 'sales.create' | t }}</button>
+    </div>
+  </div>
+
+  <!-- KPI row inside module -->
+  <div class="sales-kpis">
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'sales.kpi.drafts' | t }}</span>
+      <span class="kpi-val">{{ draftsTotal() | currency:'USD':'symbol':'1.2-2' }}</span>
+    </div>
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'sales.kpi.confirmed' | t }}</span>
+      <span class="kpi-val">{{ confirmedTotal() | currency:'USD':'symbol':'1.2-2' }}</span>
+    </div>
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'sales.kpi.invoiced' | t }}</span>
+      <span class="kpi-val">{{ invoicedTotal() | currency:'USD':'symbol':'1.2-2' }}</span>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="data-card glass">
+    <div class="table-filters">
+      <div class="search-input glass">
+        <input type="text" [placeholder]="'sales.searchPlaceholder' | t" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
+      </div>
+      <div class="filter-options">
+        <select class="glass" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+          <option value="all">{{ 'common.allStatuses' | t }}</option>
+          <option value="draft">{{ 'sales.status.draft' | t }}</option>
+          <option value="sale">{{ 'sales.status.saleOrder' | t }}</option>
+          <option value="cancel">{{ 'sales.status.cancel' | t }}</option>
+        </select>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="loader-container">
+        <div class="loader"></div>
+        <p>{{ 'sales.loading' | t }}</p>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'sales.col.reference' | t }}</th>
+              <th>{{ 'common.client' | t }}</th>
+              <th>{{ 'sales.col.createdDate' | t }}</th>
+              <th>{{ 'sales.col.salesperson' | t }}</th>
+              <th>{{ 'common.total' | t }}</th>
+              <th>{{ 'sales.col.invoicingStatus' | t }}</th>
+              <th>{{ 'common.status' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of filteredSalesOrders(); track order.id) {
+              <tr class="clickable-row" (click)="openDetailModal(order)">
+                <td><strong>{{ order.reference }}</strong></td>
+                <td>{{ order.client }}</td>
+                <td>{{ order.date | date:'mediumDate' }}</td>
+                <td>{{ order.salesperson }}</td>
+                <td>{{ order.total | currency:'USD':'symbol':'1.2-2' }}</td>
+                <td>
+                  <span class="badge" [ngClass]="{
+                    'badge-nothing': order.invoicedStatus === 'nothing',
+                    'badge-to-invoice': order.invoicedStatus === 'to_invoice',
+                    'badge-invoiced': order.invoicedStatus === 'invoiced'
+                  }">
+                    @if (order.invoicedStatus === 'nothing') { {{ 'sales.invoiceStatus.nothing' | t }} }
+                    @if (order.invoicedStatus === 'to_invoice') { {{ 'sales.invoiceStatus.to_invoice' | t }} }
+                    @if (order.invoicedStatus === 'invoiced') { {{ 'sales.invoiceStatus.invoiced' | t }} }
+                  </span>
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="{
+                    'badge-draft': order.status === 'draft',
+                    'badge-sale': order.status === 'sale',
+                    'badge-cancel': order.status === 'cancel'
+                  }">
+                    @if (order.status === 'draft') { {{ 'sales.status.draft' | t }} }
+                    @if (order.status === 'sale') { {{ 'sales.status.sale' | t }} }
+                    @if (order.status === 'cancel') { {{ 'sales.status.cancel' | t }} }
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="text-center muted">{{ 'sales.empty' | t }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- CREATE / EDIT SALES ORDER MODAL OVERLAY -->
+@if (showCreateModal()) {
+  <div class="modal-overlay" (click)="closeCreateModal()">
+    <div class="modal-card wide glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ (isEditing() ? 'sales.modal.editTitle' : 'sales.modal.createTitle') | t }}</h2>
+        <button class="close-btn" (click)="closeCreateModal()">&times;</button>
+      </div>
+      <form (submit)="submitCreateOrUpdate($event)">
+
+        @if (errorMessage()) {
+          <div class="alert alert-error">{{ errorMessage() }}</div>
+        }
+
+        <div class="form-row">
+          <div class="form-group">
+            <div style="display: flex; gap: 0.5rem; width: 100%;">
+              <select id="client" name="client" [ngModel]="client()" (ngModelChange)="client.set($event)" required class="glass" style="flex: 1; height: 38px;">
+                <option value="">{{ 'common.selectClient' | t }}</option>
+                @for (c of clients(); track c.id) {
+                  <option [value]="c.clientType === 'company' ? c.companyName : c.name">
+                    {{ c.clientType === 'company' ? c.companyName : c.name }}
+                    ({{ c.clientType === 'company' ? 'B2B' : 'B2C' }})
+                  </option>
+                }
+              </select>
+              <button type="button" class="btn-secondary" (click)="openQuickClientModal()" style="padding: 0 0.8rem; font-size: 1.1rem; height: 38px; display: flex; align-items: center; justify-content: center;" [title]="'clients.quick.tooltip' | t">+</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="date">{{ 'common.date' | t }} *</label>
+            <input type="date" id="date" name="date" [ngModel]="date()" (ngModelChange)="date.set($event)" required class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="salesperson">{{ 'sales.form.salesperson' | t }}</label>
+            <input type="text" id="salesperson" name="salesperson" [ngModel]="salesperson()" (ngModelChange)="salesperson.set($event)" required [placeholder]="'sales.form.salespersonPlaceholder' | t" class="glass" />
+          </div>
+        </div>
+
+        <div class="items-editor-section">
+          <h3>{{ 'sales.form.linesTitle' | t }}</h3>
+          <div class="items-table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 40%;">{{ 'common.product' | t }} *</th>
+                  <th style="width: 15%;">{{ 'common.quantity' | t }} *</th>
+                  <th style="width: 20%;">{{ 'common.unitPrice' | t }} *</th>
+                  <th style="width: 15%;">{{ 'common.subtotal' | t }} ($)</th>
+                  <th style="width: 10%;">{{ 'common.actions' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of items(); track $index; let idx = $index) {
+                  <tr>
+                    <td>
+                      <select class="glass full-width" [name]="'productId_' + idx" [ngModel]="item.productId" (ngModelChange)="onProductSelect(idx, $event)" required>
+                        <option value="">{{ 'common.selectProduct' | t }}</option>
+                        @for (prod of products(); track prod.id) {
+                          <option [value]="prod.id">{{ 'sales.form.availableStock' | t : { name: prod.name, stock: prod.stock } }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input type="number" min="1" class="glass text-center full-width" [name]="'qty_' + idx" [ngModel]="item.qty" (ngModelChange)="onQtyChange(idx, $event)" required />
+                    </td>
+                    <td>
+                      <input type="number" min="0" step="0.01" class="glass text-right full-width" [name]="'price_' + idx" [ngModel]="item.price" (ngModelChange)="onPriceChange(idx, $event)" required />
+                    </td>
+                    <td class="text-right font-display">
+                      {{ item.qty * item.price | currency:'USD':'symbol':'1.2-2' }}
+                    </td>
+                    <td class="text-center">
+                      <button type="button" class="btn-delete-row" (click)="removeLineItem(idx)" [title]="'common.removeLine' | t">&times;</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="editor-actions-row">
+            <button type="button" class="btn-secondary btn-sm" (click)="addLineItem()">{{ 'common.addProduct' | t }}</button>
+            <div class="totals-display font-display">
+              <span>{{ 'sales.form.orderTotal' | t }}</span>
+              <strong class="highlighted-price">{{ orderTotal() | currency:'USD':'symbol':'1.2-2' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeCreateModal()">{{ 'common.cancel' | t }}</button>
+          <button type="submit" class="btn-primary">{{ (isEditing() ? 'sales.form.submitUpdate' : 'sales.form.submitCreate') | t }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- DETAIL & CONTROL MODAL OVERLAY -->
+@if (showDetailModal() && activeOrder()) {
+  <div class="modal-overlay" (click)="closeDetailModal()">
+    <div class="modal-card wide glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ 'sales.modal.detailTitle' | t : { reference: activeOrder()!.reference } }}</h2>
+        <div class="header-right-btns">
+          @if (activeOrder()!.status === 'draft') {
+            <button class="edit-btn" (click)="openEditModal(activeOrder()!)">{{ 'common.edit' | t }}</button>
+            <button class="delete-btn" (click)="deleteSalesOrder(activeOrder()!.id!)">{{ 'common.delete' | t }}</button>
+          }
+          <button class="close-btn" (click)="closeDetailModal()">&times;</button>
+        </div>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="alert alert-error" style="margin: 0 1.5rem 1rem 1.5rem;">
+          {{ errorMessage() }}
+        </div>
+      }
+      @if (successMessage()) {
+        <div class="alert alert-success" style="margin: 0 1.5rem 1rem 1.5rem;">
+          {{ successMessage() }}
+        </div>
+      }
+
+      <div class="modal-split-layout">
+        <!-- Left Side: Order Meta info -->
+        <div class="lead-details-pane">
+          <div class="detail-group">
+            <h3>{{ activeOrder()!.client }}</h3>
+            <p class="company-sub">{{ 'sales.detail.salesperson' | t }} {{ activeOrder()!.salesperson }}</p>
+          </div>
+
+          <div class="detail-info-list">
+            <div class="info-row">
+              <span class="label">{{ 'sales.detail.issueDate' | t }}</span>
+              <span class="val">{{ activeOrder()!.date | date:'mediumDate' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">{{ 'sales.detail.orderStatus' | t }}</span>
+              <span class="val">
+                <span class="badge" [ngClass]="{
+                  'badge-draft': activeOrder()!.status === 'draft',
+                  'badge-sale': activeOrder()!.status === 'sale',
+                  'badge-cancel': activeOrder()!.status === 'cancel'
+                }">
+                  @if (activeOrder()!.status === 'draft') { {{ 'sales.status.draft' | t }} }
+                  @if (activeOrder()!.status === 'sale') { {{ 'sales.status.saleConfirmed' | t }} }
+                  @if (activeOrder()!.status === 'cancel') { {{ 'sales.status.cancel' | t }} }
+                </span>
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="label">{{ 'sales.detail.invoiceStatus' | t }}</span>
+              <span class="val">
+                <span class="badge" [ngClass]="{
+                  'badge-nothing': activeOrder()!.invoicedStatus === 'nothing',
+                  'badge-to-invoice': activeOrder()!.invoicedStatus === 'to_invoice',
+                  'badge-invoiced': activeOrder()!.invoicedStatus === 'invoiced'
+                }">
+                  @if (activeOrder()!.invoicedStatus === 'nothing') { {{ 'sales.invoiceStatus.nothing' | t }} }
+                  @if (activeOrder()!.invoicedStatus === 'to_invoice') { {{ 'sales.invoiceStatus.to_invoice' | t }} }
+                  @if (activeOrder()!.invoicedStatus === 'invoiced') { {{ 'sales.invoiceStatus.invoiced' | t }} }
+                </span>
+              </span>
+            </div>
+            <div class="info-row" style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+              <span class="label text-lg">{{ 'sales.detail.grandTotal' | t }}</span>
+              <span class="val highlighted-price text-xl">{{ activeOrder()!.total | currency:'USD':'symbol':'1.2-2' }}</span>
+            </div>
+          </div>
+
+          <div class="workflow-actions-panel">
+            <h4>{{ 'common.workflow' | t }}</h4>
+            <div class="workflow-buttons">
+              @if (activeOrder()!.status === 'draft') {
+                <button class="btn-primary full-width" (click)="confirmSalesOrder(activeOrder()!.id!)">
+                  {{ 'sales.action.confirm' | t }}
+                </button>
+              }
+              @if (activeOrder()!.status === 'sale' && activeOrder()!.invoicedStatus === 'to_invoice') {
+                <button class="btn-primary full-width" (click)="createInvoiceFromSalesOrder(activeOrder()!.id!)" style="background: var(--grad-primary); margin-bottom: 0.5rem;">
+                  {{ 'sales.action.invoice' | t }}
+                </button>
+              }
+              @if (activeOrder()!.status !== 'cancel') {
+                <button class="btn-danger-outline full-width" (click)="cancelSalesOrder(activeOrder()!.id!)">
+                  {{ 'sales.action.cancel' | t }}
+                </button>
+              } @else {
+                <span class="text-center muted text-sm">{{ 'sales.detail.cancelledNotice' | t }}</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: Items table -->
+        <div class="notes-timeline-pane">
+          <h3>{{ 'sales.detail.itemsTitle' | t }}</h3>
+
+          <div class="items-details-list-container">
+            <table class="details-items-table">
+              <thead>
+                <tr>
+                  <th>{{ 'common.product' | t }}</th>
+                  <th class="text-center">{{ 'common.qtyShort' | t }}</th>
+                  <th class="text-right">{{ 'common.unitPriceShort' | t }}</th>
+                  <th class="text-right">{{ 'common.subtotal' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of activeOrder()!.items; track item.productId) {
+                  <tr>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td class="text-center">{{ item.qty }}</td>
+                    <td class="text-right">{{ item.price | currency:'USD':'symbol':'1.2-2' }}</td>
+                    <td class="text-right font-display">{{ item.qty * item.price | currency:'USD':'symbol':'1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- QUICK CREATE CLIENT MODAL OVERLAY -->
+@if (showQuickClientModal()) {
+  <div class="modal-overlay" (click)="closeQuickClientModal()" style="z-index: 1100;">
+    <div class="modal-card glass animate-fade-in" (click)="$event.stopPropagation()" style="max-width: 450px;">
+      <div class="modal-header">
+        <h2>{{ 'clients.quick.title' | t }}</h2>
+        <button type="button" class="close-btn" (click)="closeQuickClientModal()">&times;</button>
+      </div>
+      <form (submit)="submitQuickClient($event)">
+        <div class="form-group">
+          <label>{{ 'clients.form.type' | t }}</label>
+          <div class="type-toggles" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem;">
+            <button type="button" class="toggle-btn" [class.active]="quickClientType() === 'company'" (click)="quickClientType.set('company')">
+              {{ 'clients.form.companyShort' | t }}
+            </button>
+            <button type="button" class="toggle-btn" [class.active]="quickClientType() === 'individual'" (click)="quickClientType.set('individual')">
+              {{ 'clients.form.individualShort' | t }}
+            </button>
+          </div>
+        </div>
+
+        @if (quickClientType() === 'company') {
+          <div class="form-group">
+            <label for="quickCompanyName">{{ 'clients.form.companyNameShort' | t }}</label>
+            <input type="text" id="quickCompanyName" name="quickCompanyName" [ngModel]="quickCompanyName()" (ngModelChange)="quickCompanyName.set($event)" required [placeholder]="'crm.form.companyPlaceholder' | t" class="glass" />
+          </div>
+        } @else {
+          <div class="form-group">
+            <label for="quickName">{{ 'clients.form.name' | t }}</label>
+            <input type="text" id="quickName" name="quickName" [ngModel]="quickName()" (ngModelChange)="quickName.set($event)" required [placeholder]="'clients.form.namePlaceholder' | t" class="glass" />
+          </div>
+        }
+
+        <div class="form-group">
+          <label for="quickEmail">{{ 'clients.form.email' | t }}</label>
+          <input type="email" id="quickEmail" name="quickEmail" [ngModel]="quickEmail()" (ngModelChange)="quickEmail.set($event)" required [placeholder]="'clients.form.emailPlaceholder' | t" class="glass" />
+        </div>
+
+        <div class="form-group">
+          <label for="quickPhone">{{ 'common.phone' | t }}</label>
+          <input type="text" id="quickPhone" name="quickPhone" [ngModel]="quickPhone()" (ngModelChange)="quickPhone.set($event)" placeholder="809-555-1234" class="glass" />
+        </div>
+
+        <div class="modal-actions" style="margin-top: 1.5rem;">
+          <button type="button" class="btn-secondary" (click)="closeQuickClientModal()">{{ 'common.cancel' | t }}</button>
+          <button type="submit" class="btn-primary">{{ 'clients.quick.submit' | t }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

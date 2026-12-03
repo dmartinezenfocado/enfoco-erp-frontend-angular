@@ -1,0 +1,302 @@
+<div class="purchasing-container animate-fade-in">
+  <div class="purchasing-header">
+    <div class="header-info">
+      <h2>{{ 'purchasing.title' | t }}</h2>
+      <p>{{ 'purchasing.subtitle' | t }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" (click)="openCreateModal()">{{ 'purchasing.create' | t }}</button>
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="purchasing-kpis">
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'purchasing.kpi.drafts' | t }}</span>
+      <span class="kpi-val">{{ draftsTotal() | currency:'USD':'symbol':'1.2-2' }}</span>
+    </div>
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'purchasing.kpi.ordered' | t }}</span>
+      <span class="kpi-val">{{ orderedTotal() | currency:'USD':'symbol':'1.2-2' }}</span>
+    </div>
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'purchasing.kpi.received' | t }}</span>
+      <span class="kpi-val">{{ receivedTotal() | currency:'USD':'symbol':'1.2-2' }}</span>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="data-card glass">
+    <div class="table-filters">
+      <div class="search-input glass">
+        <input type="text" [placeholder]="'purchasing.searchPlaceholder' | t" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
+      </div>
+      <div class="filter-options">
+        <select class="glass" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+          <option value="all">{{ 'common.allStatuses' | t }}</option>
+          <option value="draft">{{ 'purchasing.status.draft' | t }}</option>
+          <option value="ordered">{{ 'purchasing.status.ordered' | t }}</option>
+          <option value="received">{{ 'purchasing.status.received' | t }}</option>
+          <option value="cancel">{{ 'purchasing.status.cancel' | t }}</option>
+        </select>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="loader-container">
+        <div class="loader"></div>
+        <p>{{ 'purchasing.loading' | t }}</p>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'purchasing.col.reference' | t }}</th>
+              <th>{{ 'purchasing.col.supplier' | t }}</th>
+              <th>{{ 'purchasing.col.orderDate' | t }}</th>
+              <th>{{ 'purchasing.col.purchaser' | t }}</th>
+              <th>{{ 'common.total' | t }}</th>
+              <th>{{ 'common.status' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of filteredPurchasingOrders(); track order.id) {
+              <tr class="clickable-row" (click)="openDetailModal(order)">
+                <td><strong>{{ order.reference }}</strong></td>
+                <td>{{ order.supplier }}</td>
+                <td>{{ order.date | date:'mediumDate' }}</td>
+                <td>{{ order.purchaser }}</td>
+                <td>{{ order.total | currency:'USD':'symbol':'1.2-2' }}</td>
+                <td>
+                  <span class="badge" [ngClass]="{
+                    'badge-draft': order.status === 'draft',
+                    'badge-ordered': order.status === 'ordered',
+                    'badge-received': order.status === 'received',
+                    'badge-cancel': order.status === 'cancel'
+                  }">
+                    @if (order.status === 'draft') { {{ 'purchasing.status.draft' | t }} }
+                    @if (order.status === 'ordered') { {{ 'purchasing.status.ordered' | t }} }
+                    @if (order.status === 'received') { {{ 'purchasing.status.received' | t }} }
+                    @if (order.status === 'cancel') { {{ 'purchasing.status.cancel' | t }} }
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="text-center muted">{{ 'purchasing.empty' | t }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- CREATE / EDIT ORDER MODAL OVERLAY -->
+@if (showCreateModal()) {
+  <div class="modal-overlay" (click)="closeCreateModal()">
+    <div class="modal-card wide glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ (isEditing() ? 'purchasing.modal.editTitle' : 'purchasing.modal.createTitle') | t }}</h2>
+        <button class="close-btn" (click)="closeCreateModal()">&times;</button>
+      </div>
+      <form (submit)="submitCreateOrUpdate($event)">
+
+        @if (errorMessage()) {
+          <div class="alert alert-error">{{ errorMessage() }}</div>
+        }
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="supplier">{{ 'purchasing.form.supplier' | t }}</label>
+            <input type="text" id="supplier" name="supplier" [ngModel]="supplier()" (ngModelChange)="supplier.set($event)" required [placeholder]="'purchasing.form.supplierPlaceholder' | t" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="date">{{ 'common.date' | t }} *</label>
+            <input type="date" id="date" name="date" [ngModel]="date()" (ngModelChange)="date.set($event)" required class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="purchaser">{{ 'purchasing.form.purchaser' | t }}</label>
+            <input type="text" id="purchaser" name="purchaser" [ngModel]="purchaser()" (ngModelChange)="purchaser.set($event)" required [placeholder]="'purchasing.form.purchaserPlaceholder' | t" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="status">{{ 'purchasing.form.initialStatus' | t }}</label>
+            <select id="status" name="status" [ngModel]="status()" (ngModelChange)="status.set($event)" required class="glass">
+              <option value="draft">{{ 'purchasing.status.draftQuote' | t }}</option>
+              <option value="ordered">{{ 'purchasing.status.orderedPO' | t }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="items-editor-section">
+          <h3>{{ 'purchasing.form.linesTitle' | t }}</h3>
+          <div class="items-table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 40%;">{{ 'common.product' | t }} *</th>
+                  <th style="width: 15%;">{{ 'common.quantity' | t }} *</th>
+                  <th style="width: 20%;">{{ 'common.unitCost' | t }} *</th>
+                  <th style="width: 15%;">{{ 'common.subtotal' | t }} ($)</th>
+                  <th style="width: 10%;">{{ 'common.actions' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of items(); track $index; let idx = $index) {
+                  <tr>
+                    <td>
+                      <select class="glass full-width" [name]="'productId_' + idx" [ngModel]="item.productId" (ngModelChange)="onProductSelect(idx, $event)" required>
+                        <option value="">{{ 'common.selectProduct' | t }}</option>
+                        @for (prod of products(); track prod.id) {
+                          <option [value]="prod.id">{{ 'purchasing.form.inStock' | t : { name: prod.name, stock: prod.stock } }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input type="number" min="1" class="glass text-center full-width" [name]="'qty_' + idx" [ngModel]="item.qty" (ngModelChange)="onQtyChange(idx, $event)" required />
+                    </td>
+                    <td>
+                      <input type="number" min="0" step="0.01" class="glass text-right full-width" [name]="'price_' + idx" [ngModel]="item.price" (ngModelChange)="onPriceChange(idx, $event)" required />
+                    </td>
+                    <td class="text-right font-display">
+                      {{ item.qty * item.price | currency:'USD':'symbol':'1.2-2' }}
+                    </td>
+                    <td class="text-center">
+                      <button type="button" class="btn-delete-row" (click)="removeLineItem(idx)" [title]="'common.removeLine' | t">&times;</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="editor-actions-row">
+            <button type="button" class="btn-secondary btn-sm" (click)="addLineItem()">{{ 'common.addProduct' | t }}</button>
+            <div class="totals-display font-display">
+              <span>{{ 'purchasing.form.orderTotal' | t }}</span>
+              <strong class="highlighted-price">{{ orderTotal() | currency:'USD':'symbol':'1.2-2' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeCreateModal()">{{ 'common.cancel' | t }}</button>
+          <button type="submit" class="btn-primary">{{ (isEditing() ? 'purchasing.form.submitUpdate' : 'purchasing.form.submitCreate') | t }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- DETAIL & CONTROL MODAL OVERLAY -->
+@if (showDetailModal() && activeOrder()) {
+  <div class="modal-overlay" (click)="closeDetailModal()">
+    <div class="modal-card wide glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ 'purchasing.modal.detailTitle' | t : { reference: activeOrder()!.reference } }}</h2>
+        <div class="header-right-btns">
+          @if (activeOrder()!.status === 'draft' || activeOrder()!.status === 'ordered') {
+            <button class="edit-btn" (click)="openEditModal(activeOrder()!)">{{ 'common.edit' | t }}</button>
+            <button class="delete-btn" (click)="deletePurchasingOrder(activeOrder()!.id!)">{{ 'common.delete' | t }}</button>
+          }
+          <button class="close-btn" (click)="closeDetailModal()">&times;</button>
+        </div>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="alert alert-error" style="margin: 0 1.5rem 1rem 1.5rem;">
+          {{ errorMessage() }}
+        </div>
+      }
+      @if (successMessage()) {
+        <div class="alert alert-success" style="margin: 0 1.5rem 1rem 1.5rem;">
+          {{ successMessage() }}
+        </div>
+      }
+
+      <div class="modal-split-layout">
+        <!-- Left Side: Order Meta info -->
+        <div class="lead-details-pane">
+          <div class="detail-group">
+            <h3>{{ activeOrder()!.supplier }}</h3>
+            <p class="company-sub">{{ 'purchasing.detail.purchaser' | t }} {{ activeOrder()!.purchaser }}</p>
+          </div>
+
+          <div class="detail-info-list">
+            <div class="info-row">
+              <span class="label">{{ 'purchasing.detail.orderDate' | t }}</span>
+              <span class="val">{{ activeOrder()!.date | date:'mediumDate' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">{{ 'purchasing.detail.orderStatus' | t }}</span>
+              <span class="val">
+                <span class="badge" [ngClass]="{
+                  'badge-draft': activeOrder()!.status === 'draft',
+                  'badge-ordered': activeOrder()!.status === 'ordered',
+                  'badge-received': activeOrder()!.status === 'received',
+                  'badge-cancel': activeOrder()!.status === 'cancel'
+                }">
+                  @if (activeOrder()!.status === 'draft') { {{ 'purchasing.status.draft' | t }} }
+                  @if (activeOrder()!.status === 'ordered') { {{ 'purchasing.status.ordered' | t }} }
+                  @if (activeOrder()!.status === 'received') { {{ 'purchasing.status.received' | t }} }
+                  @if (activeOrder()!.status === 'cancel') { {{ 'purchasing.status.cancel' | t }} }
+                </span>
+              </span>
+            </div>
+            <div class="info-row" style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+              <span class="label text-lg">{{ 'purchasing.detail.totalCost' | t }}</span>
+              <span class="val highlighted-price text-xl">{{ activeOrder()!.total | currency:'USD':'symbol':'1.2-2' }}</span>
+            </div>
+          </div>
+
+          <div class="workflow-actions-panel">
+            <h4>{{ 'common.workflow' | t }}</h4>
+            <div class="workflow-buttons">
+              @if (activeOrder()!.status === 'draft' || activeOrder()!.status === 'ordered') {
+                <button class="btn-primary full-width" (click)="receivePurchasingOrder(activeOrder()!.id!)">
+                  {{ 'purchasing.action.receive' | t }}
+                </button>
+              }
+              @if (activeOrder()!.status !== 'cancel') {
+                <button class="btn-danger-outline full-width" (click)="cancelPurchasingOrder(activeOrder()!.id!)">
+                  {{ 'purchasing.action.cancel' | t }}
+                </button>
+              } @else {
+                <span class="text-center muted text-sm">{{ 'purchasing.detail.cancelledNotice' | t }}</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: Items table -->
+        <div class="notes-timeline-pane">
+          <h3>{{ 'purchasing.detail.itemsTitle' | t }}</h3>
+
+          <div class="items-details-list-container">
+            <table class="details-items-table">
+              <thead>
+                <tr>
+                  <th>{{ 'common.product' | t }}</th>
+                  <th class="text-center">{{ 'common.qtyShort' | t }}</th>
+                  <th class="text-right">{{ 'common.unitCostShort' | t }}</th>
+                  <th class="text-right">{{ 'common.subtotal' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of activeOrder()!.items; track item.productId) {
+                  <tr>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td class="text-center">{{ item.qty }}</td>
+                    <td class="text-right">{{ item.price | currency:'USD':'symbol':'1.2-2' }}</td>
+                    <td class="text-right font-display">{{ item.qty * item.price | currency:'USD':'symbol':'1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,108 @@
+<div class="settings-container animate-fade-in">
+  <div class="settings-header">
+    <div class="header-info">
+      <h2>{{ 'settings.title' | t }}</h2>
+      <p>{{ 'settings.subtitle' | t }}</p>
+    </div>
+  </div>
+
+  <div class="settings-grid">
+    <!-- Firebase Status Card -->
+    <div class="data-card glass firebase-status-card">
+      <h2>{{ 'settings.firebase.title' | t }}</h2>
+      <p class="subtitle">{{ 'settings.firebase.subtitle' | t }}</p>
+
+      <div class="firebase-details">
+        <div class="detail-item">
+          <span class="label">{{ 'settings.firebase.projectId' | t }}</span>
+          <span class="val font-mono">{{ projectId }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="label">{{ 'settings.firebase.authDomain' | t }}</span>
+          <span class="val font-mono">{{ authDomain }}</span>
+        </div>
+      </div>
+
+      <div class="services-status-list">
+        <div class="service-status">
+          <div class="service-name">
+            <span class="status-dot green"></span>
+            Authentication
+          </div>
+          <span class="badge success">{{ 'settings.firebase.active' | t }}</span>
+        </div>
+
+        <div class="service-status">
+          <div class="service-name">
+            <span class="status-dot green"></span>
+            Cloud Firestore
+          </div>
+          <span class="badge success">{{ 'settings.firebase.active' | t }}</span>
+        </div>
+
+        <div class="service-status">
+          <div class="service-name">
+            <span class="status-dot green"></span>
+            Realtime Database
+          </div>
+          <span class="badge success">{{ 'settings.firebase.active' | t }}</span>
+        </div>
+
+        <div class="service-status">
+          <div class="service-name">
+            <span class="status-dot green"></span>
+            Firebase Storage
+          </div>
+          <span class="badge success">{{ 'settings.firebase.active' | t }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Company Settings Card -->
+    <div class="data-card glass company-card">
+      <h2>{{ 'settings.company.title' | t }}</h2>
+      <p class="subtitle">{{ 'settings.company.subtitle' | t }}</p>
+
+      <form (submit)="onSave($event)">
+        @if (errorMessage()) {
+          <div class="alert alert-error">{{ errorMessage() }}</div>
+        }
+        @if (successMessage()) {
+          <div class="alert alert-success">{{ successMessage() }}</div>
+        }
+        <div class="form-row">
+          <div class="form-group">
+            <label for="companyName">{{ 'settings.company.name' | t }}</label>
+            <input type="text" id="companyName" [(ngModel)]="companyName" name="companyName" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="rnc">{{ 'settings.company.rnc' | t }}</label>
+            <input type="text" id="rnc" [(ngModel)]="rnc" name="rnc" class="glass" placeholder="1-30-XXXXX-X" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="address">{{ 'settings.company.address' | t }}</label>
+          <input type="text" id="address" [(ngModel)]="address" name="address" class="glass" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="phone">{{ 'settings.company.phone' | t }}</label>
+            <input type="text" id="phone" [(ngModel)]="phone" name="phone" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="currency">{{ 'settings.company.currency' | t }}</label>
+            <select id="currency" [(ngModel)]="currency" name="currency" class="glass">
+              <option value="DOP">{{ 'settings.currency.DOP' | t }}</option>
+              <option value="USD">{{ 'settings.currency.USD' | t }}</option>
+              <option value="EUR">{{ 'settings.currency.EUR' | t }}</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">{{ 'common.saveChanges' | t }}</button>
+      </form>
+    </div>
+  </div>
+</div>

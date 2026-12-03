@@ -1,0 +1,243 @@
+<div class="employees-container animate-fade-in">
+  <div class="employees-header">
+    <div class="header-info">
+      <h2>{{ 'employees.title' | t }}</h2>
+      <p>{{ 'employees.subtitle' | t }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" (click)="openCreateModal()">{{ 'employees.register' | t }}</button>
+    </div>
+  </div>
+
+  <!-- Employees KPIs -->
+  <div class="employees-kpis">
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'employees.kpi.total' | t }}</span>
+      <span class="kpi-val">{{ totalEmployees() }}</span>
+    </div>
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'employees.kpi.payroll' | t }}</span>
+      <span class="kpi-val text-success">{{ payrollCost() | currency:'USD':'symbol':'1.2-2' }}</span>
+    </div>
+    <div class="kpi-box glass">
+      <span class="kpi-label">{{ 'employees.kpi.active' | t }}</span>
+      <span class="kpi-val text-info">{{ activeCount() }}</span>
+    </div>
+  </div>
+
+  <!-- Filter Card -->
+  <div class="data-card glass">
+    <div class="table-filters">
+      <div class="search-input glass">
+        <input type="text" [placeholder]="'employees.searchPlaceholder' | t" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
+      </div>
+      <div class="filter-options">
+        <select class="glass" [ngModel]="departmentFilter()" (ngModelChange)="departmentFilter.set($event)">
+          <option value="all">{{ 'employees.filter.allDepartments' | t }}</option>
+          <option value="Ventas">{{ 'employees.department.Ventas' | t }}</option>
+          <option value="TI">{{ 'employees.department.TI' | t }}</option>
+          <option value="Adquisiciones">{{ 'employees.department.Adquisiciones' | t }}</option>
+          <option value="Administración">{{ 'employees.department.Administración' | t }}</option>
+          <option value="Finanzas">{{ 'employees.department.Finanzas' | t }}</option>
+          <option value="Recursos Humanos">{{ 'employees.department.Recursos Humanos' | t }}</option>
+        </select>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="loader-container">
+        <div class="loader"></div>
+        <p>{{ 'employees.loading' | t }}</p>
+      </div>
+    } @else {
+      <!-- Employee Grid -->
+      <div class="employees-grid">
+        @for (emp of filteredEmployees(); track emp.id) {
+          <div class="employee-card glass clickable-card" (click)="openDetailModal(emp)">
+            <div class="emp-profile">
+              <div class="emp-avatar" [ngClass]="{
+                'bg-purple': emp.department === 'Ventas',
+                'bg-orange': emp.department === 'TI',
+                'bg-blue': emp.department === 'Adquisiciones',
+                'bg-pink': emp.department === 'Recursos Humanos' || emp.department === 'Finanzas',
+                'bg-green': emp.department === 'Administración'
+              }">
+                {{ getAvatarInitials(emp.name) }}
+              </div>
+              <div class="emp-details">
+                <h3>{{ emp.name }}</h3>
+                <p class="role">{{ emp.role }}</p>
+                <span class="dept">{{ getDepartmentLabel(emp.department) }}</span>
+              </div>
+            </div>
+            <div class="emp-contact">
+              <p class="email" title="{{ emp.email }}">{{ emp.email }}</p>
+              <p class="phone">{{ emp.phone || ('common.notRegistered' | t) }}</p>
+            </div>
+            <div class="emp-footer">
+              <span class="badge" [ngClass]="{
+                'badge-active': emp.status === 'active',
+                'badge-vacation': emp.status === 'vacation',
+                'badge-inactive': emp.status === 'inactive'
+              }">
+                @if (emp.status === 'active') { {{ 'employees.status.active' | t }} }
+                @if (emp.status === 'vacation') { {{ 'employees.status.vacation' | t }} }
+                @if (emp.status === 'inactive') { {{ 'employees.status.inactive' | t }} }
+              </span>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-directory muted text-center">
+            <p>{{ 'employees.empty' | t }}</p>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<!-- CREATE / EDIT EMPLOYEE MODAL OVERLAY -->
+@if (showCreateModal()) {
+  <div class="modal-overlay" (click)="closeCreateModal()">
+    <div class="modal-card glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ (isEditing() ? 'employees.modal.editTitle' : 'employees.modal.createTitle') | t }}</h2>
+        <button class="close-btn" (click)="closeCreateModal()">&times;</button>
+      </div>
+      <form (submit)="submitCreateOrUpdate($event)">
+
+        @if (errorMessage()) {
+          <div class="alert alert-error">{{ errorMessage() }}</div>
+        }
+
+        <div class="form-group">
+          <label for="name">{{ 'employees.form.name' | t }}</label>
+          <input type="text" id="name" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" required [placeholder]="'employees.form.namePlaceholder' | t" class="glass" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="role">{{ 'employees.form.role' | t }}</label>
+            <input type="text" id="role" name="role" [ngModel]="role()" (ngModelChange)="role.set($event)" required [placeholder]="'employees.form.rolePlaceholder' | t" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="department">{{ 'employees.form.department' | t }}</label>
+            <select id="department" name="department" [ngModel]="department()" (ngModelChange)="department.set($event)" required class="glass">
+              <option value="Ventas">{{ 'employees.department.Ventas' | t }}</option>
+              <option value="TI">{{ 'employees.department.TI' | t }}</option>
+              <option value="Adquisiciones">{{ 'employees.department.Adquisiciones' | t }}</option>
+              <option value="Administración">{{ 'employees.department.Administración' | t }}</option>
+              <option value="Finanzas">{{ 'employees.department.Finanzas' | t }}</option>
+              <option value="Recursos Humanos">{{ 'employees.department.Recursos Humanos' | t }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">{{ 'clients.form.email' | t }}</label>
+            <input type="email" id="email" name="email" [ngModel]="email()" (ngModelChange)="email.set($event)" required [placeholder]="'employees.form.emailPlaceholder' | t" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="phone">{{ 'common.phone' | t }}</label>
+            <input type="text" id="phone" name="phone" [ngModel]="phone()" (ngModelChange)="phone.set($event)" placeholder="809-555-0192" class="glass" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="salary">{{ 'employees.form.salary' | t }}</label>
+            <input type="number" id="salary" name="salary" min="0" step="0.01" [ngModel]="salary()" (ngModelChange)="salary.set($event)" required placeholder="0.00" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="status">{{ 'employees.form.status' | t }}</label>
+            <select id="status" name="status" [ngModel]="status()" (ngModelChange)="status.set($event)" required class="glass">
+              <option value="active">{{ 'employees.status.active' | t }}</option>
+              <option value="vacation">{{ 'employees.status.onVacation' | t }}</option>
+              <option value="inactive">{{ 'employees.status.inactive' | t }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeCreateModal()">{{ 'common.cancel' | t }}</button>
+          <button type="submit" class="btn-primary">{{ (isEditing() ? 'common.saveChanges' : 'employees.form.submitCreate') | t }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- DETAIL MODAL OVERLAY -->
+@if (showDetailModal() && activeEmployee()) {
+  <div class="modal-overlay" (click)="closeDetailModal()">
+    <div class="modal-card wide glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ 'employees.modal.detailTitle' | t }}</h2>
+        <div class="header-right-btns">
+          <button class="edit-btn" (click)="openEditModal(activeEmployee()!)">{{ 'common.edit' | t }}</button>
+          <button class="delete-btn" (click)="deleteEmployee(activeEmployee()!.id!)">{{ 'employees.detail.deactivate' | t }}</button>
+          <button class="close-btn" (click)="closeDetailModal()">&times;</button>
+        </div>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="alert alert-error" style="margin: 0 1.5rem 1rem 1.5rem;">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="modal-split-layout">
+        <!-- Left Side: Profile overview -->
+        <div class="lead-details-pane" style="align-items: center; text-align: center;">
+          <div class="emp-large-avatar" [ngClass]="{
+            'bg-purple': activeEmployee()!.department === 'Ventas',
+            'bg-orange': activeEmployee()!.department === 'TI',
+            'bg-blue': activeEmployee()!.department === 'Adquisiciones',
+            'bg-pink': activeEmployee()!.department === 'Recursos Humanos' || activeEmployee()!.department === 'Finanzas',
+            'bg-green': activeEmployee()!.department === 'Administración'
+          }">
+            {{ getAvatarInitials(activeEmployee()!.name) }}
+          </div>
+
+          <div class="detail-group" style="margin-top: 0.5rem;">
+            <h3>{{ activeEmployee()!.name }}</h3>
+            <p class="role" style="font-weight: 500; font-size: 0.95rem;">{{ activeEmployee()!.role }}</p>
+            <span class="dept" style="color: var(--text-secondary); font-size: 0.85rem;">{{ getDepartmentLabel(activeEmployee()!.department) }}</span>
+          </div>
+
+          <div style="margin-top: 0.5rem;">
+            <span class="badge" [ngClass]="{
+              'badge-active': activeEmployee()!.status === 'active',
+              'badge-vacation': activeEmployee()!.status === 'vacation',
+              'badge-inactive': activeEmployee()!.status === 'inactive'
+            }">
+              @if (activeEmployee()!.status === 'active') { {{ 'employees.status.active' | t }} }
+              @if (activeEmployee()!.status === 'vacation') { {{ 'employees.status.onVacation' | t }} }
+              @if (activeEmployee()!.status === 'inactive') { {{ 'employees.status.inactive' | t }} }
+            </span>
+          </div>
+        </div>
+
+        <!-- Right Side: Employment and contact stats -->
+        <div class="notes-timeline-pane">
+          <h3>{{ 'employees.detail.contractInfo' | t }}</h3>
+          <div class="detail-info-list" style="margin-top: 0.5rem;">
+            <div class="info-row">
+              <span class="label">{{ 'common.email' | t }}:</span>
+              <span class="val"><a href="mailto:{{ activeEmployee()!.email }}" style="color: var(--primary); text-decoration: underline;">{{ activeEmployee()!.email }}</a></span>
+            </div>
+            <div class="info-row">
+              <span class="label">{{ 'employees.detail.contactPhone' | t }}</span>
+              <span class="val">{{ activeEmployee()!.phone || ('common.notRegistered' | t) }}</span>
+            </div>
+            <div class="info-row" style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+              <span class="label text-lg">{{ 'employees.detail.monthlySalary' | t }}</span>
+              <span class="val highlighted-price text-xl">{{ activeEmployee()!.salary | currency:'USD':'symbol':'1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

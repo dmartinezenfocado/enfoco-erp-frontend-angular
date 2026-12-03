@@ -1,0 +1,10 @@
+<div class="shell-layout">
+  <app-sidebar></app-sidebar>
+  <div class="shell-main" [class.collapsed]="isCollapsed()">
+    <app-header></app-header>
+    <main class="shell-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+  <app-confirm-dialog />
+</div>

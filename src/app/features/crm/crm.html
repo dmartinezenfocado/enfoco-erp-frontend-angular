@@ -1,0 +1,292 @@
+<div class="crm-container animate-fade-in">
+  <div class="crm-header">
+    <div class="header-info">
+      <h2>{{ 'crm.title' | t }}</h2>
+      <p>{{ 'crm.subtitle' | t }}</p>
+    </div>
+    <button class="btn-primary" (click)="openCreateModal()">{{ 'crm.newLead' | t }}</button>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="loader-container">
+      <div class="loader"></div>
+      <p>{{ 'crm.loading' | t }}</p>
+    </div>
+  } @else {
+    <div class="kanban-board">
+
+      <!-- NUEVO COLUMN -->
+      <div class="kanban-column glass" (dragover)="onDragOver($event)" (drop)="onDrop($event, 'nuevo')">
+        <div class="column-header">
+          <h3>{{ 'crm.stage.nuevo' | t }}</h3>
+          <span class="column-count">{{ getLeadsByStatus('nuevo').length }}</span>
+        </div>
+        <div class="cards-list">
+          @for (lead of getLeadsByStatus('nuevo'); track lead.id) {
+            <div class="kanban-card glass"
+                 draggable="true"
+                 (dragstart)="onDragStart($event, lead.id!)"
+                 (click)="openDetailModal(lead)">
+              <div class="card-tags-row">
+                @for (tag of lead.tags; track tag) {
+                  <span class="card-tag tag-purple">{{ tag }}</span>
+                }
+              </div>
+              <h4>{{ lead.title }}</h4>
+              <p class="company">{{ lead.company }}</p>
+              <div class="card-footer">
+                <span class="value">${{ lead.value | number:'1.2-2' }}</span>
+                <div class="stage-actions" (click)="$event.stopPropagation()">
+                  <button class="action-arrow" (click)="moveLeadStage(lead.id!, lead.status, 'next')">→</button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- CALIFICADO COLUMN -->
+      <div class="kanban-column glass" (dragover)="onDragOver($event)" (drop)="onDrop($event, 'calificado')">
+        <div class="column-header">
+          <h3>{{ 'crm.stage.calificado' | t }}</h3>
+          <span class="column-count">{{ getLeadsByStatus('calificado').length }}</span>
+        </div>
+        <div class="cards-list">
+          @for (lead of getLeadsByStatus('calificado'); track lead.id) {
+            <div class="kanban-card glass"
+                 draggable="true"
+                 (dragstart)="onDragStart($event, lead.id!)"
+                 (click)="openDetailModal(lead)">
+              <div class="card-tags-row">
+                @for (tag of lead.tags; track tag) {
+                  <span class="card-tag tag-blue">{{ tag }}</span>
+                }
+              </div>
+              <h4>{{ lead.title }}</h4>
+              <p class="company">{{ lead.company }}</p>
+              <div class="card-footer">
+                <span class="value">${{ lead.value | number:'1.2-2' }}</span>
+                <div class="stage-actions" (click)="$event.stopPropagation()">
+                  <button class="action-arrow" (click)="moveLeadStage(lead.id!, lead.status, 'prev')">←</button>
+                  <button class="action-arrow" (click)="moveLeadStage(lead.id!, lead.status, 'next')">→</button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- PROPUESTA COLUMN -->
+      <div class="kanban-column glass" (dragover)="onDragOver($event)" (drop)="onDrop($event, 'propuesta')">
+        <div class="column-header">
+          <h3>{{ 'crm.stage.propuesta' | t }}</h3>
+          <span class="column-count">{{ getLeadsByStatus('propuesta').length }}</span>
+        </div>
+        <div class="cards-list">
+          @for (lead of getLeadsByStatus('propuesta'); track lead.id) {
+            <div class="kanban-card glass"
+                 draggable="true"
+                 (dragstart)="onDragStart($event, lead.id!)"
+                 (click)="openDetailModal(lead)">
+              <div class="card-tags-row">
+                @for (tag of lead.tags; track tag) {
+                  <span class="card-tag tag-orange">{{ tag }}</span>
+                }
+              </div>
+              <h4>{{ lead.title }}</h4>
+              <p class="company">{{ lead.company }}</p>
+              <div class="card-footer">
+                <span class="value">${{ lead.value | number:'1.2-2' }}</span>
+                <div class="stage-actions" (click)="$event.stopPropagation()">
+                  <button class="action-arrow" (click)="moveLeadStage(lead.id!, lead.status, 'prev')">←</button>
+                  <button class="action-arrow" (click)="moveLeadStage(lead.id!, lead.status, 'next')">→</button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- GANADO COLUMN -->
+      <div class="kanban-column glass" (dragover)="onDragOver($event)" (drop)="onDrop($event, 'ganado')">
+        <div class="column-header">
+          <h3>{{ 'crm.stage.ganado' | t }}</h3>
+          <span class="column-count">{{ getLeadsByStatus('ganado').length }}</span>
+        </div>
+        <div class="cards-list">
+          @for (lead of getLeadsByStatus('ganado'); track lead.id) {
+            <div class="kanban-card glass"
+                 draggable="true"
+                 (dragstart)="onDragStart($event, lead.id!)"
+                 (click)="openDetailModal(lead)">
+              <div class="card-tags-row">
+                @for (tag of lead.tags; track tag) {
+                  <span class="card-tag tag-green">{{ tag }}</span>
+                }
+              </div>
+              <h4>{{ lead.title }}</h4>
+              <p class="company">{{ lead.company }}</p>
+              <div class="card-footer">
+                <span class="value">${{ lead.value | number:'1.2-2' }}</span>
+                <div class="stage-actions" (click)="$event.stopPropagation()">
+                  <button class="action-arrow" (click)="moveLeadStage(lead.id!, lead.status, 'prev')">←</button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+    </div>
+  }
+</div>
+
+<!-- CREATE LEAD MODAL OVERLAY -->
+@if (showCreateModal()) {
+  <div class="modal-overlay" (click)="closeCreateModal()">
+    <div class="modal-card glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ 'crm.modal.createTitle' | t }}</h2>
+        <button class="close-btn" (click)="closeCreateModal()">&times;</button>
+      </div>
+      <form (submit)="submitCreate($event)">
+        <div class="form-group">
+          <label for="title">{{ 'crm.form.title' | t }}</label>
+          <input type="text" id="title" [(ngModel)]="newTitle" name="newTitle" required [placeholder]="'crm.form.titlePlaceholder' | t" class="glass" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="company">{{ 'crm.form.company' | t }}</label>
+            <input type="text" id="company" [(ngModel)]="newCompany" name="newCompany" required [placeholder]="'crm.form.companyPlaceholder' | t" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="value">{{ 'crm.form.value' | t }}</label>
+            <input type="number" id="value" [(ngModel)]="newValue" name="newValue" required placeholder="0.00" class="glass" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">{{ 'crm.form.email' | t }}</label>
+            <input type="email" id="email" [(ngModel)]="newEmail" name="newEmail" [placeholder]="'crm.form.emailPlaceholder' | t" class="glass" />
+          </div>
+          <div class="form-group">
+            <label for="phone">{{ 'common.phone' | t }}</label>
+            <input type="text" id="phone" [(ngModel)]="newPhone" name="newPhone" [placeholder]="'crm.form.phonePlaceholder' | t" class="glass" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="tags">{{ 'crm.form.tags' | t }}</label>
+          <input type="text" id="tags" [(ngModel)]="newTagStr" name="newTagStr" [placeholder]="'crm.form.tagsPlaceholder' | t" class="glass" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeCreateModal()">{{ 'common.cancel' | t }}</button>
+          <button type="submit" class="btn-primary">{{ 'crm.form.submit' | t }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- DETAIL & NOTES MODAL OVERLAY -->
+@if (showDetailModal() && activeLead()) {
+  <div class="modal-overlay" (click)="closeDetailModal()">
+    <div class="modal-card wide glass animate-fade-in" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ 'crm.modal.detailTitle' | t }}</h2>
+        <div class="header-right-btns">
+          <button class="delete-lead-btn" (click)="deleteLead(activeLead()!.id!)">{{ 'common.delete' | t }}</button>
+          <button class="close-btn" (click)="closeDetailModal()">&times;</button>
+        </div>
+      </div>
+
+      <div class="modal-split-layout">
+        <!-- Left Side: Lead Details -->
+        <div class="lead-details-pane">
+          <div class="status-indicator-badge">
+            {{ 'crm.detail.currentStage' | t }} <span class="badge" [class]="'badge-' + activeLead()!.status">{{ getStageLabel(activeLead()!.status) | uppercase }}</span>
+          </div>
+
+          <div class="detail-group">
+            <h3>{{ activeLead()!.title }}</h3>
+            <p class="company-sub">{{ activeLead()!.company }}</p>
+          </div>
+
+          <div class="detail-info-list">
+            <div class="info-row">
+              <span class="label">{{ 'crm.detail.estimatedValue' | t }}</span>
+              <span class="val highlighted">${{ activeLead()!.value | number:'1.2-2' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">{{ 'crm.form.email' | t }}:</span>
+              <span class="val">
+                @if (activeLead()!.email) {
+                  <a href="mailto:{{ activeLead()!.email }}">{{ activeLead()!.email }}</a>
+                } @else {
+                  <span class="muted">{{ 'common.notEntered' | t }}</span>
+                }
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="label">{{ 'common.phone' | t }}:</span>
+              <span class="val">
+                @if (activeLead()!.phone) {
+                  <a href="tel:{{ activeLead()!.phone }}">{{ activeLead()!.phone }}</a>
+                } @else {
+                  <span class="muted">{{ 'common.notEntered' | t }}</span>
+                }
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="label">{{ 'crm.detail.createdAt' | t }}</span>
+              <span class="val">{{ activeLead()!.createdAt | date:'short' }}</span>
+            </div>
+          </div>
+
+          <div class="tags-box">
+            <h4>{{ 'crm.detail.tags' | t }}</h4>
+            <div class="tags-container">
+              @for (tag of activeLead()!.tags; track tag) {
+                <span class="card-tag tag-blue">{{ tag }}</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: Notes Timeline -->
+        <div class="notes-timeline-pane">
+          <h3>{{ 'crm.notes.title' | t }}</h3>
+
+          <div class="notes-list">
+            @if (!activeLead()!.notes || activeLead()!.notes.length === 0) {
+              <div class="empty-notes">
+                <p>{{ 'crm.notes.empty' | t }}</p>
+              </div>
+            } @else {
+              @for (note of activeLead()!.notes; track note.id) {
+                <div class="note-item glass">
+                  <div class="note-header">
+                    <span class="note-date">{{ note.createdAt | date:'short' }}</span>
+                    <button class="delete-note-btn" (click)="deleteNote(note.id)">&times;</button>
+                  </div>
+                  <div class="note-content">
+                    {{ note.text }}
+                  </div>
+                </div>
+              }
+            }
+          </div>
+
+          <form (submit)="submitNote($event)" class="add-note-form">
+            <input type="text" [(ngModel)]="newNoteText" name="newNoteText" required [placeholder]="'crm.notes.placeholder' | t" class="glass" autocomplete="off" />
+            <button type="submit" class="btn-primary">{{ 'common.add' | t }}</button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+}
